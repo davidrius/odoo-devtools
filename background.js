@@ -207,8 +207,20 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   try {
     const tab = await chrome.tabs.get(tabId);
     updateBadge(tabId, tab.url || "");
+    applyDebugToTab(tab);
   } catch {}
 });
+
+/* Al activar una pestaña que ya estaba cargada (p. ej. un dominio añadido
+   mientras se estaba en otra pestaña), aplicar debug/lang/cids sin recarga manual. */
+async function applyDebugToTab(tab) {
+  if (!tab || !tab.url || tab.status === "loading") return;
+  const { domains, clientMode } = await getStorage();
+  if (clientMode) return;
+  if (postTabs.has(tab.id)) return;
+  const debugUrl = getDebugUrl(tab.url, domains);
+  if (debugUrl) chrome.tabs.update(tab.id, { url: debugUrl });
+}
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url) updateBadge(tabId, changeInfo.url);
