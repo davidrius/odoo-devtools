@@ -942,16 +942,24 @@ modelInput.addEventListener("keydown", (e) => { if (e.key === "Enter") openModel
 /* ══════════════════════════════════════
    Render lista de dominios
 ══════════════════════════════════════ */
+/* Escapa texto externo (respuestas de Odoo, JSON importado, datos del
+   usuario) antes de meterlo en innerHTML, en contenido o en atributos. */
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[ch]);
+}
+
 function buildLangOptions(selected, langs) {
   const none = `<option value="">🌐 Idioma por defecto</option>`;
   return none + langs.map(({ code, name }) =>
-    `<option value="${code}" ${code === selected ? "selected" : ""}>${name} (${code})</option>`
+    `<option value="${escapeHtml(code)}" ${code === selected ? "selected" : ""}>${escapeHtml(name)} (${escapeHtml(code)})</option>`
   ).join("");
 }
 function buildCompanyOptions(selected, companies) {
   const none = `<option value="">🏢 Empresa por defecto (Recargar)</option>`;
   return none + companies.map(({ cid, name }) =>
-    `<option value="${cid}" ${String(cid) === String(selected) ? "selected" : ""}>${name} (cids=${cid})</option>`
+    `<option value="${escapeHtml(cid)}" ${String(cid) === String(selected) ? "selected" : ""}>${escapeHtml(name)} (cids=${escapeHtml(cid)})</option>`
   ).join("");
 }
 
@@ -1009,11 +1017,11 @@ function expiryBadge(expiryStr) {
     const expiry = new Date(expiryStr);
     const now    = new Date();
     const days   = Math.ceil((expiry - now) / (1000 * 60 * 60 * 24));
-    const label  = expiryStr.substring(0, 10); // YYYY-MM-DD
+    const label  = escapeHtml(expiryStr.substring(0, 10)); // YYYY-MM-DD
     if (days < 0)  return `<span class="domain-expiry expired">Caducada ${label}</span>`;
     if (days < 30) return `<span class="domain-expiry warn">Vence ${label}</span>`;
     return `<span class="domain-expiry ok">Vence ${label}</span>`;
-  } catch { return `<span class="domain-expiry none">${expiryStr}</span>`; }
+  } catch { return `<span class="domain-expiry none">${escapeHtml(expiryStr)}</span>`; }
 }
 
 async function renderDbInfo(entry, itemEl) {
@@ -1065,7 +1073,7 @@ function render(entries, companies, langs) {
 
     item.innerHTML = `
       <div class="domain-row-top">
-        <span class="domain-name" title="${entry.domain}">${entry.domain}</span>
+        <span class="domain-name" title="${escapeHtml(entry.domain)}">${escapeHtml(entry.domain)}</span>
         <button class="remove-btn" data-idx="${idx}" title="Eliminar">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -1109,8 +1117,8 @@ function renderLangs() {
       const row = document.createElement("div");
       row.className = "company-list-item";
       row.innerHTML = `
-        <span class="company-cid">lang=${l.code}</span>
-        <span class="company-name-text">${l.name}</span>
+        <span class="company-cid">lang=${escapeHtml(l.code)}</span>
+        <span class="company-name-text">${escapeHtml(l.name)}</span>
         <button class="remove-btn" data-lidx="${idx}" title="Eliminar idioma">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -1162,8 +1170,8 @@ function renderCompanies() {
       const row = document.createElement("div");
       row.className = "company-list-item";
       row.innerHTML = `
-        <span class="company-cid">cids=${c.cid}</span>
-        <span class="company-name-text">${c.name}</span>
+        <span class="company-cid">cids=${escapeHtml(c.cid)}</span>
+        <span class="company-name-text">${escapeHtml(c.name)}</span>
         <button class="remove-btn" data-cidx="${idx}" title="Eliminar empresa">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -1465,8 +1473,8 @@ async function loadModules() {
       const time           = timeAgo(m.write_date);
       const displayName    = m.shortdesc || m.name;
       return `<div class="module-item">
-        <span class="module-badge ${cls}">${label}</span>
-        <span class="module-name" title="${displayName} (${m.name})">${m.name}</span>
+        <span class="module-badge ${cls}">${escapeHtml(label)}</span>
+        <span class="module-name" title="${escapeHtml(displayName)} (${escapeHtml(m.name)})">${escapeHtml(m.name)}</span>
         <span class="module-time">${time}</span>
       </div>`;
     }).join("");
