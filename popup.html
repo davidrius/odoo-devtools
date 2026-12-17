@@ -744,6 +744,38 @@
         </div>
       </div>
 
+      <!-- Botón flotante -->
+      <div class="settings-section">
+        <div class="settings-section-title">Botón flotante</div>
+        <div class="settings-row">
+          <div class="settings-row-icon icon-purple">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </div>
+          <div class="settings-row-text">
+            <strong>Mostrar botón flotante</strong>
+            <span>Botón en las páginas de tus dominios que abre este panel. Arrástralo a cualquier esquina</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="floatingSwitch"/>
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-text">
+            <strong>Posición</strong>
+          </div>
+          <select class="ctrl-select" id="floatingCorner" style="flex:0 0 auto;">
+            <option value="tl">Arriba izquierda</option>
+            <option value="tr">Arriba derecha</option>
+            <option value="bl">Abajo izquierda</option>
+            <option value="br">Abajo derecha</option>
+          </select>
+        </div>
+      </div>
+
       <div class="settings-section">
         <div class="settings-section-title">Idiomas (lang)</div>
         <div class="settings-row" style="padding-bottom:6px;">

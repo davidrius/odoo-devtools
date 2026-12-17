@@ -7,6 +7,16 @@
 ──────────────────────────────────────────────────── */
 const APP_VERSION = "1.5.1";
 
+/* Abierto desde el botón flotante (floating.js) dentro de un iframe: cerrar
+   pide al content script que oculte el modal, y la altura se le comunica para
+   que el modal se ajuste al contenido. */
+if (new URLSearchParams(location.search).has("embedded") && window.parent !== window) {
+  window.close = () => window.parent.postMessage({ type: "odt-close" }, "*");
+  const reportHeight = () => window.parent.postMessage(
+    { type: "odt-height", height: Math.ceil(document.body.getBoundingClientRect().height) }, "*");
+  new ResizeObserver(reportHeight).observe(document.body);
+}
+
 /* ══════════════════════════════════════
    Hash fragment helpers
 ══════════════════════════════════════ */
@@ -220,8 +230,10 @@ if (IMPORT_MODE) {
         const langs       = Array.isArray(data.langs)     ? data.langs     : [];
         const theme       = data.theme === 'light' ? 'light' : 'dark';
         const showModules = typeof data.showModules === 'boolean' ? data.showModules : false;
+        const floatingButton = typeof data.floatingButton === 'boolean' ? data.floatingButton : false;
+        const floatingCorner = ['tl', 'tr', 'bl', 'br'].includes(data.floatingCorner) ? data.floatingCorner : 'bl';
 
-        chrome.storage.sync.set({ domains, companies, langs, theme, showModules }, () => {
+        chrome.storage.sync.set({ domains, companies, langs, theme, showModules, floatingButton, floatingCorner }, () => {
           importDropZone.style.borderColor = '#22c55e';
           importDropZone.style.background  = 'rgba(34,197,94,0.08)';
           importStatusText.style.display   = 'block';
@@ -300,11 +312,15 @@ if (IMPORT_MODE) {
           const langs       = Array.isArray(data.langs)     ? data.langs     : [];
           const theme       = data.theme === 'light' ? 'light' : 'dark';
           const showModules = typeof data.showModules === 'boolean' ? data.showModules : false;
+          const floatingButton = typeof data.floatingButton === 'boolean' ? data.floatingButton : false;
+          const floatingCorner = ['tl', 'tr', 'bl', 'br'].includes(data.floatingCorner) ? data.floatingCorner : 'bl';
 
-          chrome.storage.sync.set({ domains, companies, langs, theme, showModules }, () => {
+          chrome.storage.sync.set({ domains, companies, langs, theme, showModules, floatingButton, floatingCorner }, () => {
             themeSwitch.checked = theme === 'light';
             applyTheme(theme === 'light');
             applyModulesVisibility(showModules);
+            document.getElementById('floatingSwitch').checked = floatingButton;
+            document.getElementById('floatingCorner').value = floatingCorner;
             getDomains((entries) => getCompanies((companies) => getLangs((langs) => render(entries, companies, langs))));
             showToast('✓ Configuración importada correctamente');
           });
@@ -330,6 +346,10 @@ settingsBtn.addEventListener("click", () => {
   renderCompanies();
   renderLangs();
   getShowModules((show) => { modulesSwitch.checked = show; });
+  chrome.storage.sync.get({ floatingButton: false, floatingCorner: "bl" }, (r) => {
+    floatingSwitch.checked = r.floatingButton;
+    floatingCorner.value = r.floatingCorner;
+  });
   const badge = document.getElementById("appVersionBadge");
   if (badge) badge.textContent = "v" + APP_VERSION;
 });
@@ -1299,13 +1319,14 @@ domainList.addEventListener("change", (e) => {
    Exportar
 ══════════════════════════════════════ */
 exportBtn.addEventListener("click", () => {
-  chrome.storage.sync.get({ domains: [], companies: [], langs: [], theme: "dark", showModules: false }, (data) => {
+  chrome.storage.sync.get({ domains: [], companies: [], langs: [], theme: "dark", showModules: false, floatingButton: false, floatingCorner: "bl" }, (data) => {
     const payload = {
       version: 3, exportedAt: new Date().toISOString(),
       appVersion: APP_VERSION,
       theme: data.theme, companies: data.companies,
       langs: data.langs, domains: data.domains,
       showModules: data.showModules,
+      floatingButton: data.floatingButton, floatingCorner: data.floatingCorner,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url  = URL.createObjectURL(blob);
@@ -1331,6 +1352,15 @@ modulesHeader.addEventListener("click", (e) => {
 modulesRefresh.addEventListener("click", (e) => {
   e.stopPropagation();
   loadModules();
+});
+
+const floatingSwitch = document.getElementById("floatingSwitch");
+floatingSwitch.addEventListener("change", () => {
+  chrome.storage.sync.set({ floatingButton: floatingSwitch.checked });
+});
+const floatingCorner = document.getElementById("floatingCorner");
+floatingCorner.addEventListener("change", () => {
+  chrome.storage.sync.set({ floatingCorner: floatingCorner.value });
 });
 
 // Toggle ajustes
