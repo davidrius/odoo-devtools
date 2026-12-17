@@ -45,11 +45,24 @@ function deleteHashParam(url, key) {
 /* ══════════════════════════════════════
    Storage
 ══════════════════════════════════════ */
+/* Caché en memoria: se lee una vez y se descarta en cuanto cambia algo en
+   storage.sync. Si Chrome duerme el service worker, se vuelve a leer al
+   despertar. Este listener va antes que el del badge para que este ya lea
+   los datos nuevos. */
+let storageCache = null;
+
 async function getStorage() {
-  return new Promise((resolve) => {
-    chrome.storage.sync.get({ domains: [], companies: [], clientMode: false }, resolve);
-  });
+  if (!storageCache) {
+    storageCache = new Promise((resolve) => {
+      chrome.storage.sync.get({ domains: [], companies: [], clientMode: false }, resolve);
+    });
+  }
+  return storageCache;
 }
+
+chrome.storage.onChanged.addListener((_changes, area) => {
+  if (area === "sync") storageCache = null;
+});
 
 /* Odoo 19 guarda las compañías activas en la cookie "cids". A diferencia
    de Odoo 14-18, no refleja ese estado en la URL /odoo/... . */
