@@ -247,7 +247,7 @@ chrome.webRequest.onBeforeRequest.addListener(
       postTabs.add(details.tabId);
     }
   },
-  { urls: ["<all_urls>"] }
+  { urls: ["<all_urls>"], types: ["main_frame"] }
 );
 
 chrome.webNavigation.onCompleted.addListener((details) => {
